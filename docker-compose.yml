@@ -1,0 +1,23 @@
+# Splits the system under test from the test runner, the way a real
+# environment does. `docker compose run tests` proves the suite works against
+# a network-remote app, not just a localhost process it started itself.
+services:
+  app:
+    build: .
+    command: python app/server.py --port 8000 --db /tmp/app.db --reset
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  tests:
+    build: .
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      BASE_URL: http://app:8000
+    command: make test-python
+    volumes:
+      - ./python/artifacts:/work/python/artifacts

@@ -1,0 +1,28 @@
+# Worked lab solutions — kept out of the public repo on purpose.
+# They live at D:\Growth_road_map\lab-solutions on Terry's machine. Drop that
+# folder in here as python/learn/solutions/ whenever you want to run or read
+# them; this rule means it can never be committed or pushed by accident.
+python/learn/solutions/
+
+# Generated test output
+python/artifacts/
+python/results/
+python/.pytest_cache/
+node/playwright-report/
+node/test-results/
+node/results/
+perf/summary.json
+
+# Databases are built from db/schema.sql on every run
+db/*.db
+
+# Dependencies
+node/node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TaskBoard</title>
+<style>
+  :root { color-scheme: light dark; --line: #d7dbe0; --accent: #2f6feb; }
+  * { box-sizing: border-box; }
+  body { font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         margin: 0; padding: 2.5rem 1rem; display: flex; justify-content: center; }
+  main { width: 100%; max-width: 34rem; }
+  h1 { font-size: 1.4rem; margin: 0 0 1.5rem; }
+  form { display: flex; flex-direction: column; gap: .75rem; }
+  .row { display: flex; gap: .5rem; }
+  .row input { flex: 1; }
+  input { padding: .6rem .7rem; border: 1px solid var(--line); border-radius: 6px;
+          font: inherit; background: transparent; color: inherit; }
+  button { padding: .6rem 1rem; border: 0; border-radius: 6px; background: var(--accent);
+           color: #fff; font: inherit; cursor: pointer; }
+  button.link { background: none; color: var(--accent); padding: 0 .4rem; }
+  ul { list-style: none; padding: 0; margin: 1.25rem 0 0; }
+  li { display: flex; align-items: center; gap: .6rem; padding: .55rem 0;
+       border-bottom: 1px solid var(--line); }
+  li span { flex: 1; }
+  li[data-done="1"] span { text-decoration: line-through; opacity: .55; }
+  .error { color: #c0392b; min-height: 1.5rem; margin: .5rem 0 0; }
+  .muted { opacity: .6; font-size: .9rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>TaskBoard</h1>
+
+  <section id="login-view" data-testid="login-view">
+    <form id="login-form" novalidate>
+      <label>Username
+        <input name="username" data-testid="username" autocomplete="username" />
+      </label>
+      <label>Password
+        <input name="password" type="password" data-testid="password" autocomplete="current-password" />
+      </label>
+      <button type="submit" data-testid="login-submit">Sign in</button>
+    </form>
+    <p class="error" role="alert" data-testid="login-error"></p>
+    <p class="muted">Demo account: <code>terry</code> / <code>Passw0rd!</code></p>
+  </section>
+
+  <section id="board-view" data-testid="board-view" hidden>
+    <p>Signed in as <strong data-testid="current-user"></strong>
+       <button class="link" type="button" data-testid="logout">Sign out</button></p>
+    <form id="todo-form" novalidate>
+      <div class="row">
+        <input name="title" data-testid="new-todo" placeholder="What needs doing?" />
+        <button type="submit" data-testid="add-todo">Add</button>
+      </div>
+    </form>
+    <p class="error" role="alert" data-testid="todo-error"></p>
+    <ul id="todo-list" data-testid="todo-list"></ul>
+    <p class="muted" data-testid="remaining"></p>
+  </section>
+</main>
+
+<script>
+  let token = null;
+  const $ = (sel) => document.querySelector(sel);
+  const pick = (name) => document.querySelector(`[data-testid="${name}"]`);
+
+  async function api(path, options = {}) {
+    const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    const res = await fetch(path, { ...options, headers });
+    const text = await res.text();
+    return { ok: res.ok, status: res.status, data: text ? JSON.parse(text) : null };
+  }
+
+  $("#login-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    pick("login-error").textContent = "";
+    const body = JSON.stringify({
+      username: pick("username").value,
+      password: pick("password").value,
+    });
+    const res = await api("/api/login", { method: "POST", body });
+    if (!res.ok) {
+      pick("login-error").textContent = "Invalid username or password.";
+      return;
+    }
+    token = res.data.token;
+    pick("current-user").textContent = res.data.username;
+    $("#login-view").hidden = true;
+    $("#board-view").hidden = false;
+    await render();
+  });
+
+  pick("logout").addEventListener("click", () => {
+    token = null;
+    $("#board-view").hidden = true;
+    $("#login-view").hidden = false;
+    $("#login-form").reset();
+  });
+
+  $("#todo-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    pick("todo-error").textContent = "";
+    const input = pick("new-todo");
+    const res = await api("/api/todos", {
+      method: "POST",
+      body: JSON.stringify({ title: input.value }),
+    });
+    if (!res.ok) {
+      pick("todo-error").textContent = res.data?.error ?? "Could not add task.";
+      return;
+    }
+    input.value = "";
+    await render();
+  });
+
+  async function render() {
+    const res = await api("/api/todos");
+    if (!res.ok) return;
+    const list = $("#todo-list");
+    list.textContent = "";
+    for (const todo of res.data) {
+      const li = document.createElement("li");
+      li.dataset.testid = "todo-item";
+      li.dataset.id = todo.id;
+      li.dataset.done = todo.done;
+
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = Boolean(todo.done);
+      box.dataset.testid = "toggle";
+      box.setAttribute("aria-label", `Mark "${todo.title}" complete`);
+      box.addEventListener("change", async () => {
+        await api(`/api/todos/${todo.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({ done: box.checked }),
+        });
+        await render();
+      });
+
+      const label = document.createElement("span");
+      label.textContent = todo.title;
+
+      const del = document.createElement("button");
+      del.type = "button";
+      del.className = "link";
+      del.textContent = "Delete";
+      del.dataset.testid = "delete";
+      del.setAttribute("aria-label", `Delete "${todo.title}"`);
+      del.addEventListener("click", async () => {
+        await api(`/api/todos/${todo.id}`, { method: "DELETE" });
+        await render();
+      });
+
+      li.append(box, label, del);
+      list.append(li);
+    }
+    const remaining = res.data.filter((t) => !t.done).length;
+    pick("remaining").textContent = `${remaining} remaining of ${res.data.length}`;
+  }
+</script>
+</body>
+</html>

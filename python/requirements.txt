@@ -1,0 +1,11 @@
+# Lower bounds rather than hard pins, so a newer interpreter can resolve wheels
+# that did not exist when this file was written. CI pins the *interpreter*
+# version instead, which is the thing that actually needs to be reproducible.
+pytest>=8.3.4
+pytest-playwright>=0.6.2
+pytest-xdist>=3.6.1
+
+playwright>=1.56.0
+# Python 3.14 support landed in Playwright 1.62. Without this marker, a 3.14
+# interpreter can resolve an older wheel that has no working greenlet build.
+playwright>=1.62.0; python_version >= "3.14"

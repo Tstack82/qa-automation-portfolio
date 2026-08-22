@@ -1,0 +1,19 @@
+{
+  "name": "taskboard-e2e-node",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright Test (TypeScript) suite for TaskBoard",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:smoke": "playwright test --grep @smoke",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=chromium",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.0",
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}
