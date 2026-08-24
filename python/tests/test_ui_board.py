@@ -52,7 +52,8 @@ def test_toggling_marks_the_row_complete(board):
 def test_remaining_counter_tracks_completion(board):
     expect(board.remaining).to_have_text("1 remaining of 2")
     board.toggle("Wire up GitHub Actions")
-    expect(board.remaining).to_have_text("0 remaining of 2")
+    # expect(board.remaining).to_have_text("0 remaining of 2")
+    assert board.remaining.text_content() == "0 remaining of 2"
     board.add("Something new")
     expect(board.remaining).to_have_text("1 remaining of 3")
 
