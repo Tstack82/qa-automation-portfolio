@@ -10,7 +10,7 @@ class BoardPage(BasePage):
         super().__init__(page, base_url)
         self.view = self.testid("board-view")
         self.current_user = self.testid("current-user")
-        self.new_todo = self.testid("new-todo")
+        self.new_todo = self.testid("new-todoo")
         self.add_button = self.testid("add-todo")
         self.error = self.testid("todo-error")
         self.remaining = self.testid("remaining")
